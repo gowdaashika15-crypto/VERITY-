@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VERITY — Trust, written in code.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ========================================================================
+   VERITY — Public Fund Transparency Platform
+   Aesthetic direction: Investigative dossier / civic-ledger / editorial
+   Palette: Cream paper, ink black, saffron seal, evidence red, audit green
+   ======================================================================== */
+
+:root{
+  --paper:        #f4ede0;
+  --paper-deep:   #e8dcc4;
+  --paper-shadow: #d9c9a8;
+  --ink:          #14110d;
+  --ink-soft:     #2b251c;
+  --rule:         #8a7654;
+  --saffron:      #d35400;
+  --saffron-deep: #a83d00;
+  --seal:         #8b1a1a;
+  --evidence:     #c0392b;
+  --audit:        #2d5a3d;
+  --gold:         #b8860b;
+
+  --serif:  'Fraunces', Georgia, serif;
+  --mono:   'JetBrains Mono', ui-monospace, monospace;
+  --deva:   'Noto Sans Devanagari', sans-serif;
+
+  --rule-dotted: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 6px);
+  --rule-double: 3px double var(--ink);
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family: var(--serif);
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.5;
+  /* paper grain — overlapping noises and a subtle fiber weave */
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(139,26,26,0.04) 0%, transparent 40%),
+    radial-gradient(circle at 80% 60%, rgba(211,84,0,0.04) 0%, transparent 50%),
+    repeating-linear-gradient(0deg, rgba(20,17,13,0.015) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(20,17,13,0.015) 0 1px, transparent 1px 3px);
+  overflow-x: hidden;
+}
+
+/* fine SVG noise overlay for paper texture */
+body::before{
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:1;
+  opacity:.35; mix-blend-mode:multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.07 0 0 0 0 0.05 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- TOP STAMP BAR ---------- */
+.classified-bar{
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .25em;
+  padding: 8px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative; z-index: 10;
+  border-bottom: 2px solid var(--saffron);
+}
+.classified-bar .blink{ display:inline-block; width:8px; height:8px; background: var(--saffron); border-radius:50%; margin-right:8px; animation: blink 1.4s infinite; vertical-align: middle;}
+@keyframes blink{ 0%,49%{opacity:1;} 50%,100%{opacity:.2;} }
+
+/* ---------- NAVIGATION ---------- */
+nav.masthead-nav{
+  position: sticky; top:0; z-index: 9;
+  background: var(--paper);
+  border-bottom: var(--rule-double);
+  padding: 14px 24px;
+  display:flex; justify-content:space-between; align-items:center;
+  backdrop-filter: blur(2px);
+}
+nav.masthead-nav .logo{
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: .15em;
+  display:flex; align-items:center; gap:10px;
+}
+nav.masthead-nav .logo .seal{
+  width: 28px; height:28px; border:2px solid var(--seal); border-radius:50%;
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size: 11px; color: var(--seal); font-family: var(--mono);
+  transform: rotate(-8deg);
+}
+nav.masthead-nav ul{ display:flex; gap:28px; list-style:none; font-family: var(--mono); font-size:12px; letter-spacing:.15em; text-transform:uppercase;}
+nav.masthead-nav a{ color: var(--ink); text-decoration:none; padding-bottom:2px; border-bottom: 1px solid transparent; transition: border-color .2s;}
+nav.masthead-nav a:hover{ border-bottom-color: var(--saffron);}
+
+/* ---------- HERO / MASTHEAD ---------- */
+.masthead{
+  padding: 60px 24px 40px;
+  max-width: 1400px;
+  margin: 0 auto;
+  position: relative;
+}
+.masthead .meta-row{
+  display:flex; justify-content:space-between;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .2em;
+  text-transform: uppercase; color: var(--ink-soft);
+  border-bottom: 1px solid var(--ink); padding-bottom: 8px; margin-bottom: 24px;
+}
+.masthead h1.title{
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: clamp(72px, 14vw, 220px);
+  line-height: .82;
+  letter-spacing: -.04em;
+  margin-bottom: 20px;
+  font-variation-settings: "opsz" 144;
+}
+.masthead h1.title .ital{ font-style: italic; font-weight: 300; color: var(--saffron-deep);}
+.masthead .tagline{
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(18px, 2.2vw, 28px);
+  max-width: 720px;
+  color: var(--ink-soft);
+  margin-bottom: 36px;
+  border-left: 4px solid var(--saffron);
+  padding-left: 18px;
+}
+.masthead .tagline .deva{ font-family: var(--deva); font-style: normal; display:block; margin-top: 8px; font-size: .85em; color: var(--ink);}
+
+.hero-grid{
+  display:grid; grid-template-columns: 2fr 1fr; gap: 40px;
+  border-top: var(--rule-double); padding-top: 30px;
+}
+@media (max-width: 880px){ .hero-grid{ grid-template-columns: 1fr;} }
+
+.lead-deck{
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.6;
+  column-count: 2; column-gap: 28px;
+}
+@media (max-width: 880px){ .lead-deck{ column-count: 1;} }
+.lead-deck::first-letter{
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: 76px;
+  float: left;
+  line-height: .85;
+  margin: 4px 8px 0 0;
+  color: var(--saffron-deep);
+}
+.lead-deck b{ background: rgba(211,84,0,.12); padding: 0 3px;}
+
+.dossier-card{
+  border: 2px solid var(--ink);
+  background: var(--paper-deep);
+  padding: 22px 20px;
+  position: relative;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.dossier-card::before{
+  content: 'CLASSIFIED // CIVIC LEDGER';
+  position: absolute; top: -11px; left: 12px;
+  background: var(--paper); padding: 0 8px;
+  font-size: 10px; letter-spacing: .25em;
+}
+.dossier-card h3{
+  font-family: var(--serif); font-size: 18px; font-weight: 800;
+  margin-bottom: 12px; padding-bottom: 8px;
+  border-bottom: 1px dashed var(--rule);
+}
+.dossier-card .row{ display:flex; justify-content:space-between; padding: 4px 0; border-bottom: 1px dotted var(--rule);}
+.dossier-card .row:last-child{ border:0;}
+.dossier-card .row span:first-child{ color: var(--ink-soft);}
+.dossier-card .row span:last-child{ color: var(--ink); font-weight: 700;}
+
+.cta-row{ display:flex; gap: 12px; margin-top: 24px; flex-wrap: wrap;}
+.btn{
+  font-family: var(--mono); font-size: 12px; letter-spacing: .2em;
+  text-transform: uppercase; padding: 14px 22px;
+  border: 2px solid var(--ink); background: var(--ink); color: var(--paper);
+  cursor: pointer; text-decoration: none; display:inline-block;
+  transition: transform .15s, box-shadow .15s;
+}
+.btn:hover{ transform: translate(-2px,-2px); box-shadow: 4px 4px 0 var(--saffron);}
+.btn.outline{ background: transparent; color: var(--ink);}
+.btn.outline:hover{ box-shadow: 4px 4px 0 var(--ink);}
+
+/* corner stamp */
+.stamp{
+  position:absolute; right: 24px; top: 60px;
+  width: 130px; height: 130px;
+  border: 3px solid var(--seal); color: var(--seal);
+  border-radius: 50%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transform: rotate(-14deg);
+  font-family: var(--mono); font-size: 9px; letter-spacing: .2em;
+  text-align:center; padding: 10px;
+  opacity: .85;
+  pointer-events:none;
+}
+.stamp .big{ font-family: var(--serif); font-size: 22px; font-weight: 800; letter-spacing: 0; margin: 4px 0;}
+@media (max-width: 880px){ .stamp{ display:none; } }
+
+/* ---------- SECTION FRAMING ---------- */
+section.feature{
+  max-width: 1400px; margin: 80px auto; padding: 0 24px;
+  position: relative;
+}
+.section-header{
+  display:grid; grid-template-columns: 100px 1fr auto;
+  align-items: end; gap: 24px;
+  border-bottom: var(--rule-double); padding-bottom: 16px; margin-bottom: 36px;
+}
+.section-header .num{
+  font-family: var(--serif); font-weight: 300; font-style: italic;
+  font-size: 92px; line-height: .8; color: var(--saffron-deep);
+}
+.section-header h2{
+  font-family: var(--serif); font-weight: 800;
+  font-size: clamp(34px, 5vw, 56px);
+  line-height: 1; letter-spacing: -.02em;
+}
+.section-header h2 em{ font-weight: 300; color: var(--ink-soft);}
+.section-header .tag{
+  font-family: var(--mono); font-size: 11px; letter-spacing: .2em;
+  padding: 6px 10px; border: 1px solid var(--ink); white-space: nowrap;
+  background: var(--paper-deep);
+}
+.section-header .tag.green{ border-color: var(--audit); color: var(--audit);}
+.section-header .tag.red{ border-color: var(--evidence); color: var(--evidence);}
+
+/* ---------- FEATURE 1: PREDICTIVE RISK ---------- */
+.risk-grid{ display:grid; grid-template-columns: 1fr 1.2fr; gap: 32px;}
+@media (max-width: 980px){ .risk-grid{ grid-template-columns: 1fr;} }
+
+.risk-explainer p{ font-size: 17px; line-height: 1.6; margin-bottom: 14px; max-width: 56ch;}
+.risk-explainer p strong{ background: rgba(192,57,43,.15); padding: 0 3px;}
+
+.risk-scorer{
+  background: var(--paper-deep);
+  border: 2px solid var(--ink);
+  padding: 24px;
+  font-family: var(--mono);
+  position: relative;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.risk-scorer h4{
+  font-family: var(--serif); font-size: 22px; font-weight: 800;
+  border-bottom: var(--rule-double); padding-bottom: 8px; margin-bottom: 16px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.risk-scorer h4 .live{ font-family: var(--mono); font-size: 10px; color: var(--evidence); letter-spacing: .2em;}
+.risk-scorer h4 .live::before{ content: '●'; margin-right: 4px; animation: blink 1.4s infinite;}
+
+.scorer-row{
+  display:flex; justify-content:space-between; padding: 10px 0;
+  border-bottom: 1px dashed var(--rule); font-size: 13px;
+}
+.scorer-row label{ color: var(--ink-soft); flex: 0 0 50%;}
+.scorer-row input, .scorer-row select{
+  font-family: var(--mono); font-size: 13px;
+  background: var(--paper); border: 1px solid var(--rule);
+  padding: 4px 8px; flex: 1; color: var(--ink);
+}
+.score-output{
+  margin-top: 18px; padding: 16px; background: var(--ink); color: var(--paper);
+  border: 2px solid var(--ink);
+}
+.score-output .score-num{
+  font-family: var(--serif); font-size: 64px; font-weight: 800; line-height: 1;
+  display: flex; align-items: baseline; gap: 8px;
+}
+.score-output .score-num .of{ font-size: 18px; color: var(--rule); font-weight: 300;}
+.score-bar{ height: 8px; background: rgba(244,237,224,.2); margin-top: 12px; position: relative; overflow:hidden;}
+.score-bar-fill{ height: 100%; background: var(--saffron); transition: width .6s, background .6s;}
+.score-flags{ margin-top: 14px; font-size: 11px;}
+.score-flags li{ padding: 5px 0; border-bottom: 1px dotted rgba(244,237,224,.2); display:flex; gap:8px; list-style:none;}
+.score-flags li::before{ content: '▸'; color: var(--saffron);}
+.verdict{ font-family: var(--serif); font-size: 20px; font-weight: 800; margin-top: 12px; letter-spacing: .05em;}
+
+/* ---------- FEATURE 2: GNN ANOMALY GRAPH ---------- */
+.gnn-wrap{ position: relative;}
+.gnn-canvas{
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: var(--paper-deep);
+  border: 2px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  position: relative; overflow: hidden;
+}
+.gnn-legend{
+  position:absolute; top: 16px; left: 16px;
+  background: var(--paper); border: 1px solid var(--ink); padding: 10px 14px;
+  font-family: var(--mono); font-size: 11px;
+}
+.gnn-legend .dot{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle;}
+.gnn-legend .row{ display:flex; align-items:center; padding: 3px 0;}
+.gnn-stats{
+  position:absolute; bottom: 16px; right: 16px;
+  background: var(--ink); color: var(--paper); padding: 12px 16px;
+  font-family: var(--mono); font-size: 11px;
+}
+.gnn-stats div{ padding: 2px 0;}
+.gnn-stats span.val{ color: var(--saffron); font-weight: 700;}
+
+/* ---------- FEATURE 3: PANCHAYAT SMS ---------- */
+.sms-grid{ display:grid; grid-template-columns: 1.2fr 1fr; gap: 32px;}
+@media (max-width: 980px){ .sms-grid{ grid-template-columns: 1fr;} }
+
+.contract-block{
+  background: var(--ink); color: var(--paper);
+  padding: 28px; border: 2px solid var(--ink);
+  font-family: var(--mono); font-size: 12px; line-height: 1.7;
+  box-shadow: 6px 6px 0 var(--saffron);
+  position: relative;
+  overflow-x: auto;
+}
+.contract-block::before{
+  content: 'PanchayatFund.sol'; position: absolute; top: -11px; left: 16px;
+  background: var(--saffron); color: var(--ink); padding: 0 10px;
+  font-size: 10px; letter-spacing: .2em;
+}
+.contract-block .kw{ color: #ff9580;}
+.contract-block .str{ color: #c0e8a3;}
+.contract-block .com{ color: #8a7654; font-style: italic;}
+.contract-block .fn{ color: #ffd580;}
+.contract-block .typ{ color: #80c8ff;}
+
+.phone-mock{
+  background: var(--ink);
+  border-radius: 36px;
+  padding: 14px;
+  max-width: 320px;
+  margin: 0 auto;
+  box-shadow: 0 0 0 4px var(--paper-shadow), 12px 12px 0 var(--ink);
+  position: relative;
+}
+.phone-mock .notch{
+  width: 100px; height: 22px; background: var(--ink);
+  border-radius: 0 0 14px 14px; margin: -14px auto 8px;
+  position: relative; z-index: 2;
+}
+.phone-screen{
+  background: #f7f7f5; border-radius: 24px; padding: 12px;
+  min-height: 460px; font-family: -apple-system, system-ui, sans-serif;
+}
+.sms-status{
+  display:flex; justify-content:space-between; padding: 4px 8px;
+  font-family: var(--mono); font-size: 10px; color: var(--ink);
+}
+.sms-header{
+  background: #007aff; color: white; margin: 0 -12px; padding: 10px 14px;
+  font-size: 13px; font-weight: 600;
+}
+.sms-list{ padding: 12px 4px; display:flex; flex-direction: column; gap: 10px;}
+.sms-bubble{
+  background: #e9e9eb; padding: 10px 14px; border-radius: 16px 16px 16px 4px;
+  font-size: 12px; line-height: 1.4; max-width: 88%;
+  position: relative;
+  opacity: 0;
+  animation: smsIn .5s forwards;
+}
+.sms-bubble.lang2{ background: #fff3d6;}
+.sms-bubble.lang3{ background: #d6f3ff;}
+.sms-bubble:nth-child(1){ animation-delay: .2s;}
+.sms-bubble:nth-child(2){ animation-delay: 1.2s;}
+.sms-bubble:nth-child(3){ animation-delay: 2.2s;}
+.sms-bubble .sender{ font-weight: 700; color: var(--saffron-deep); font-size: 10px; margin-bottom: 3px; letter-spacing: .05em;}
+.sms-bubble .time{ font-size: 9px; color: #888; text-align: right; margin-top: 3px;}
+@keyframes smsIn{ from{ opacity:0; transform: translateY(10px);} to{ opacity:1; transform: none;} }
+
+/* ---------- FEATURE 4: VOICE AUDIT ---------- */
+.voice-wrap{
+  background: var(--ink); color: var(--paper);
+  padding: 48px 32px;
+  border: 2px solid var(--ink);
+  position: relative;
+  display:grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center;
+}
+@media (max-width: 880px){ .voice-wrap{ grid-template-columns: 1fr;} }
+.voice-wrap::before{
+  content: ''; position: absolute; inset: 8px; border: 1px dashed rgba(244,237,224,.25);
+  pointer-events: none;
+}
+.voice-text h3{
+  font-family: var(--serif); font-size: 38px; font-weight: 800;
+  line-height: 1; margin-bottom: 16px;
+}
+.voice-text h3 em{ color: var(--saffron); font-style: italic; font-weight: 300;}
+.voice-text p{ font-family: var(--serif); font-size: 17px; opacity: .85; max-width: 50ch; margin-bottom: 16px;}
+.lang-chips{ display:flex; flex-wrap: wrap; gap: 8px; margin-top: 20px;}
+.lang-chip{
+  font-family: var(--mono); font-size: 11px; letter-spacing: .15em;
+  padding: 6px 12px; border: 1px solid var(--paper); color: var(--paper);
+}
+.lang-chip.deva{ font-family: var(--deva); letter-spacing: 0; font-size: 13px;}
+
+.voice-demo{
+  background: var(--paper); color: var(--ink); padding: 24px;
+  border: 2px solid var(--saffron);
+  font-family: var(--mono); font-size: 13px;
+}
+.voice-demo .caller{ display:flex; align-items:center; gap: 12px; margin-bottom: 16px;}
+.voice-demo .pulse{
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--saffron); position: relative;
+  display:flex; align-items:center; justify-content:center;
+  color: var(--paper); font-size: 22px;
+}
+.voice-demo .pulse::before, .voice-demo .pulse::after{
+  content:''; position:absolute; inset: 0; border-radius:50%; border: 2px solid var(--saffron);
+  animation: pulse 2s infinite;
+}
+.voice-demo .pulse::after{ animation-delay: 1s;}
+@keyframes pulse{ 0%{transform:scale(1); opacity:.7;} 100%{transform:scale(1.8); opacity:0;} }
+
+.voice-transcript{ border-left: 3px solid var(--ink); padding-left: 12px; margin-top: 14px;}
+.voice-transcript .turn{ padding: 8px 0; border-bottom: 1px dotted var(--rule);}
+.voice-transcript .turn:last-child{ border:0;}
+.voice-transcript .who{ font-size: 10px; letter-spacing: .2em; color: var(--ink-soft); text-transform: uppercase;}
+.voice-transcript .said{ font-family: var(--serif); font-size: 14px; margin-top: 2px;}
+.voice-transcript .said.deva{ font-family: var(--deva); font-size: 15px;}
+.voice-waveform{
+  display:flex; align-items: flex-end; gap: 2px; height: 40px; margin-top: 10px;
+}
+.voice-waveform span{
+  flex: 1; background: var(--saffron); animation: wave 1.2s infinite ease-in-out;
+}
+
+@keyframes wave{ 0%,100%{height: 20%;} 50%{height: 100%;} }
+
+/* ---------- FEATURE 5: ZKP ---------- */
+.zkp-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: stretch;}
+@media (max-width: 880px){ .zkp-grid{ grid-template-columns: 1fr;} }
+
+.zkp-card{
+  border: 2px solid var(--ink);
+  padding: 28px;
+  background: var(--paper-deep);
+  position: relative;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.zkp-card.hide{
+  background: var(--ink); color: var(--paper);
+}
+.zkp-card h4{
+  font-family: var(--serif); font-size: 24px; font-weight: 800;
+  margin-bottom: 14px;
+}
+.zkp-card .field{
+  font-family: var(--mono); font-size: 13px;
+  display:flex; justify-content: space-between; padding: 8px 0;
+  border-bottom: 1px dashed var(--rule);
+}
+.zkp-card.hide .field{ border-bottom-color: rgba(244,237,224,.2);}
+.zkp-card .field span:last-child{ font-weight: 700;}
+.zkp-card .redacted{
+  background: var(--ink); color: var(--ink); padding: 0 6px;
+  user-select: none; letter-spacing: 0;
+}
+.zkp-card.hide .redacted{
+  background: var(--paper); color: var(--paper);
+}
+.zkp-proof{
+  margin-top: 18px; padding: 12px; background: var(--audit); color: var(--paper);
+  font-family: var(--mono); font-size: 11px; line-height: 1.5;
+}
+.zkp-proof::before{ content: '✓ PROOF VERIFIED'; display:block; font-weight: 700; letter-spacing: .15em; margin-bottom:4px;}
+
+.zkp-arrow{
+  position: absolute; top: 50%; left: 100%;
+  transform: translate(-50%, -50%);
+  font-size: 32px; color: var(--saffron); z-index: 2;
+  background: var(--paper); border: 2px solid var(--ink);
+  width: 56px; height: 56px; border-radius: 50%;
+  display:flex; align-items:center; justify-content:center;
+  font-family: var(--mono);
+}
+@media (max-width: 880px){ .zkp-arrow{ display:none;} }
+
+/* ---------- FEATURE 6: OPEN DATA API ---------- */
+.api-wrap{
+  display:grid; grid-template-columns: 1fr 1fr; gap: 24px;
+}
+@media (max-width: 980px){ .api-wrap{ grid-template-columns: 1fr;} }
+
+.api-curl{
+  background: var(--ink); color: var(--paper);
+  padding: 22px 24px; font-family: var(--mono); font-size: 12px; line-height: 1.7;
+  border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--saffron);
+  position: relative; overflow-x: auto;
+}
+.api-curl::before{
+  content: 'TERMINAL // PUBLIC OCDS ENDPOINT';
+  position: absolute; top: -11px; left: 16px; background: var(--saffron); color: var(--ink);
+  padding: 0 10px; font-size: 10px; letter-spacing: .2em;
+}
+.api-curl .prompt{ color: var(--saffron);}
+.api-curl .key{ color: #80c8ff;}
+.api-curl .str{ color: #c0e8a3;}
+.api-curl .num{ color: #ffd580;}
+
+.api-consumers{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start;}
+.consumer{
+  border: 2px solid var(--ink); padding: 16px; background: var(--paper-deep);
+  font-family: var(--mono); font-size: 11px; line-height: 1.5;
+}
+.consumer .ic{ font-size: 22px; margin-bottom: 6px;}
+.consumer h5{ font-family: var(--serif); font-size: 16px; font-weight: 800; margin-bottom: 4px;}
+
+/* ---------- ARCHITECTURE ---------- */
+.arch-svg-wrap{
+  border: 2px solid var(--ink); background: var(--paper-deep); padding: 30px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.arch-svg-wrap svg{ width: 100%; height: auto; display:block;}
+
+/* ---------- DEMO SCENARIO ---------- */
+.scenario{
+  background: var(--ink); color: var(--paper); padding: 48px 32px;
+  border-top: 6px solid var(--saffron); border-bottom: 6px solid var(--saffron);
+  margin-top: 100px;
+}
+.scenario-inner{ max-width: 1400px; margin: 0 auto; padding: 0 24px;}
+.scenario h2{
+  font-family: var(--serif); font-weight: 800; font-size: clamp(40px, 6vw, 72px);
+  line-height: .95; margin-bottom: 30px; letter-spacing: -.02em;
+}
+.scenario h2 em{ color: var(--saffron); font-style: italic;}
+.scenario .timeline{ display:grid; grid-template-columns: repeat(6, 1fr); gap: 4px;}
+@media (max-width: 1080px){ .scenario .timeline{ grid-template-columns: repeat(3, 1fr);} }
+@media (max-width: 600px){ .scenario .timeline{ grid-template-columns: 1fr;} }
+.tl-step{
+  padding: 20px 14px; border-top: 3px solid var(--saffron);
+  background: rgba(244,237,224,.05);
+  font-family: var(--mono); font-size: 11px; line-height: 1.5;
+}
+.tl-step .t{ font-family: var(--mono); font-size: 11px; color: var(--saffron); letter-spacing: .15em;}
+.tl-step .what{ font-family: var(--serif); font-size: 16px; font-weight: 800; margin: 6px 0; line-height: 1.2;}
+
+/* ---------- TECH STACK ---------- */
+.tech-table{ width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px;}
+.tech-table th{ font-family: var(--serif); font-size: 14px; text-transform: uppercase; letter-spacing: .15em;
+  text-align: left; padding: 10px 12px; border-bottom: var(--rule-double); color: var(--ink-soft);}
+.tech-table td{ padding: 12px; border-bottom: 1px dotted var(--rule);}
+.tech-table tr:hover td{ background: var(--paper-deep);}
+.tech-table td:first-child{ font-weight: 700; color: var(--saffron-deep); width: 18%;}
+.tech-table td:last-child{ color: var(--ink-soft);}
+
+/* ---------- BUILD STATUS ---------- */
+.build-grid{
+  display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+}
+@media (max-width: 880px){ .build-grid{ grid-template-columns: 1fr;} }
+.build-col h3{
+  font-family: var(--mono); font-size: 12px; letter-spacing: .25em;
+  padding-bottom: 8px; border-bottom: 2px solid; margin-bottom: 12px;
+}
+.build-col.green h3{ border-color: var(--audit); color: var(--audit);}
+.build-col.amber h3{ border-color: var(--gold); color: var(--gold);}
+.build-col.red h3{ border-color: var(--evidence); color: var(--evidence);}
+
+.build-col ul{ list-style: none; font-family: var(--serif); font-size: 16px;}
+.build-col li{ padding: 8px 0; border-bottom: 1px dashed var(--rule); display:flex; gap: 10px;}
+.build-col li::before{ font-family: var(--mono); font-size: 12px;}
+.build-col.green li::before{ content:'●'; color: var(--audit);}
+.build-col.amber li::before{ content:'◐'; color: var(--gold);}
+.build-col.red li::before{ content:'○'; color: var(--evidence);}
+
+/* ---------- FOOTER ---------- */
+footer{
+  background: var(--ink); color: var(--paper); padding: 60px 24px 30px;
+  margin-top: 100px;
+}
+footer .ft-grid{ max-width: 1400px; margin: 0 auto; display:grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px;}
+@media (max-width: 880px){ footer .ft-grid{ grid-template-columns: 1fr 1fr;} }
+footer h4{ font-family: var(--mono); font-size: 11px; letter-spacing: .25em; margin-bottom: 14px; color: var(--saffron);}
+footer .ft-mast{ font-family: var(--serif); font-size: 48px; font-weight: 800; line-height: 1; margin-bottom: 12px;}
+footer .ft-mast em{ font-weight: 300; font-style: italic; color: var(--saffron);}
+footer p{ font-family: var(--serif); font-size: 14px; opacity: .8; line-height: 1.5;}
+footer ul{ list-style: none; font-family: var(--mono); font-size: 12px;}
+footer li{ padding: 4px 0;}
+footer .colophon{
+  max-width: 1400px; margin: 40px auto 0; padding-top: 20px;
+  border-top: 1px solid rgba(244,237,224,.2);
+  font-family: var(--mono); font-size: 10px; letter-spacing: .2em;
+  display:flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  color: rgba(244,237,224,.5);
+}
+
+/* reveal-on-scroll */
+.reveal{ opacity: 0; transform: translateY(24px); transition: opacity .8s, transform .8s;}
+.reveal.in{ opacity: 1; transform: none;}
+
+</style>
+</head>
+<body>
+
+<!-- ====================== TOP CLASSIFIED BAR ====================== -->
+<div class="classified-bar">
+  <span><span class="blink"></span>LIVE LEDGER &nbsp;//&nbsp; POLYGON MUMBAI &nbsp;//&nbsp; BLOCK #51,238,461</span>
+  <span>OCDS v1.1 COMPLIANT &nbsp;//&nbsp; ISO/IEC 27001 &nbsp;//&nbsp; भारत सरकार · GOI</span>
+</div>
+
+<!-- ====================== NAVIGATION ====================== -->
+<nav class="masthead-nav">
+  <div class="logo">
+    <span class="seal">सत्य</span>
+    VERITY
+  </div>
+  <ul>
+    <li><a href="#feat-1">Predictive</a></li>
+    <li><a href="#feat-2">Anomaly</a></li>
+    <li><a href="#feat-3">Panchayat</a></li>
+    <li><a href="#feat-4">Voice</a></li>
+    <li><a href="#feat-5">ZKP</a></li>
+    <li><a href="#feat-6">Open API</a></li>
+    <li><a href="#scenario">Demo</a></li>
+  </ul>
+</nav>
+
+<!-- ====================== MASTHEAD / HERO ====================== -->
+<header class="masthead">
+  <div class="meta-row">
+    <span>Vol. 01 · Issue 01</span>
+    <span>The Public Ledger of the People</span>
+    <span>Friday, 1 May 2026 · Pune, IN</span>
+  </div>
+
+  <h1 class="title">Trust,<br>written in <span class="ital">code.</span></h1>
+
+  <p class="tagline">
+    Every rupee, watched. Every fraud, caught. Every citizen, empowered.
+    <span class="deva">हर रुपया, निगरानी में। हर धोखा, पकड़ा गया। हर नागरिक, सशक्त।</span>
+  </p>
+
+  <div class="hero-grid">
+    <div>
+      <p class="lead-deck">
+        <b>Verity</b> is an end-to-end public-fund tracking system that prevents corruption in government spending — from the central treasury all the way down to a village panchayat. It binds together <b>predictive AI</b>, <b>graph neural networks</b>, <b>blockchain smart contracts</b>, <b>SMS alerts in 12 vernacular languages</b>, <b>voice-based citizen audits</b>, and <b>zero-knowledge proofs</b> into a single civic ecosystem. The result: when ₹10 lakh leaves Delhi for a road in rural Bihar, every villager knows the moment it lands — and every rupee is accountable, on a public ledger, in real time.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn" href="#scenario">▸ Watch the 90-second demo</a>
+        <a class="btn outline" href="#architecture">↳ See architecture</a>
+      </div>
+    </div>
+
+    <aside class="dossier-card">
+      <h3>FILE No. VRT/2026/001</h3>
+      <div class="row"><span>Project</span><span>Verity v0.9</span></div>
+      <div class="row"><span>Codename</span><span>SATYA</span></div>
+      <div class="row"><span>Coverage</span><span>2.5 Lakh Panchayats</span></div>
+      <div class="row"><span>Tracked Schemes</span><span>MGNREGA, PM-KISAN, JJM, PMAY</span></div>
+      <div class="row"><span>Languages</span><span>12 Indic + EN</span></div>
+      <div class="row"><span>Chain</span><span>Polygon Mumbai</span></div>
+      <div class="row"><span>Status</span><span style="color:var(--audit);">● OPERATIONAL</span></div>
+    </aside>
+  </div>
+
+  <div class="stamp">
+    <span>VERIFIED</span>
+    <span class="big">SATYA</span>
+    <span>BY THE PEOPLE</span>
+  </div>
+</header>
+
+<!-- ====================== FEATURE 1: PREDICTIVE RISK ====================== -->
+<section class="feature reveal" id="feat-1">
+  <div class="section-header">
+    <div class="num">01</div>
+    <h2>Predictive Risk Scoring <em>— before money moves.</em></h2>
+    <span class="tag green">MUST-BUILD · PYTORCH + SKLEARN</span>
+  </div>
+
+  <div class="risk-grid">
+    <div class="risk-explainer">
+      <p>Most fraud detection systems are forensic — they discover theft <em>after</em> the money is gone. Verity flips this. A <strong>RandomForest + XGBoost ensemble</strong>, trained on features like vendor age, amount z-score, time-of-day, and historical violations, scores every transaction <strong>before disbursement</strong>.</p>
+
+      <p>Try the live scorer →</p>
+
+      <p style="font-family:var(--mono); font-size:12px; color:var(--ink-soft); margin-top:24px;">
+        <strong style="color:var(--ink); display:block; margin-bottom:6px;">FEATURES USED</strong>
+        vendor_age_days · amount_zscore_for_scheme · time_of_day · is_weekend · past_violations · vendor_pan_pattern · district_corruption_index · contract_split_count
+      </p>
+
+      <p class="explain-judge" style="margin-top: 24px; padding: 14px; border-left: 4px solid var(--saffron); background: var(--paper-deep); font-style: italic;">
+        <strong>Like a judge:</strong> "It's a credit score for every government payment — except instead of risk of default, it predicts risk of theft."
+      </p>
+    </div>
+
+    <div class="risk-scorer">
+      <h4>Risk Scorer <span class="live">LIVE</span></h4>
+
+      <div class="scorer-row">
+        <label>Vendor age (days)</label>
+        <input type="range" id="vendorAge" min="1" max="3650" value="14">
+      </div>
+      <div class="scorer-row">
+        <label>Amount (₹ lakh)</label>
+        <input type="range" id="amount" min="1" max="500" value="48">
+      </div>
+      <div class="scorer-row">
+        <label>Time of day</label>
+        <select id="tod">
+          <option value="0">Office hours (10am-5pm)</option>
+          <option value="1" selected>Late evening (8pm-11pm)</option>
+          <option value="2">Midnight (12am-4am)</option>
+        </select>
+      </div>
+      <div class="scorer-row">
+        <label>Past violations</label>
+        <input type="range" id="violations" min="0" max="10" value="2">
+      </div>
+      <div class="scorer-row">
+        <label>Contract split into N parts</label>
+        <input type="range" id="splits" min="1" max="20" value="6">
+      </div>
+
+      <div class="score-output">
+        <div class="score-num">
+          <span id="scoreVal">87</span>
+          <span class="of">/ 100 risk</span>
+        </div>
+        <div class="score-bar"><div class="score-bar-fill" id="scoreBar" style="width:87%"></div></div>
+        <ul class="score-flags" id="scoreFlags">
+          <li>Vendor registered <strong>14 days</strong> ago — newly-formed</li>
+          <li>Contract artificially split into <strong>6 sub-tenders</strong> (smurfing pattern)</li>
+          <li>Approval requested at <strong>22:14 IST</strong> — outside office hours</li>
+        </ul>
+        <div class="verdict" id="verdict">⚠ HIGH RISK · MANUAL REVIEW REQUIRED</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== FEATURE 2: GNN ANOMALY GRAPH ====================== -->
+<section class="feature reveal" id="feat-2">
+  <div class="section-header">
+    <div class="num">02</div>
+    <h2>Graph Neural Network <em>— catches what humans miss.</em></h2>
+    <span class="tag red">MUST-BUILD · PYTORCH GEOMETRIC</span>
+  </div>
+
+  <p style="max-width: 80ch; font-size: 17px; line-height: 1.6; margin-bottom: 24px;">
+    A <strong style="background:rgba(192,57,43,.15);padding:0 3px;">2-layer Graph Convolutional Network</strong> ingests the entire transaction graph — every wallet, every transfer, every contractor — and learns to recognize laundering signatures: <em>circular transfers</em>, <em>shell-company chains</em>, <em>smurfing</em>, and <em>structuring</em>. The network below is live: hover any node to see its anomaly score.
+  </p>
+
+  <div class="gnn-wrap">
+    <div class="gnn-canvas">
+      <svg viewBox="0 0 1200 600" id="gnnSvg" style="width:100%; height:100%;">
+        <!-- edges drawn by JS -->
+        <g id="gnnEdges"></g>
+        <g id="gnnNodes"></g>
+      </svg>
+
+      <div class="gnn-legend">
+        <div class="row"><span class="dot" style="background:var(--audit);"></span>Treasury / Verified</div>
+        <div class="row"><span class="dot" style="background:var(--gold);"></span>Department / Vendor (clean)</div>
+        <div class="row"><span class="dot" style="background:var(--evidence);"></span>Anomalous (GNN flagged)</div>
+        <div class="row"><span class="dot" style="background:var(--ink);"></span>Shell / Suspect node</div>
+      </div>
+
+      <div class="gnn-stats">
+        <div>NODES: <span class="val" id="nodeCount">24</span></div>
+        <div>EDGES: <span class="val" id="edgeCount">31</span></div>
+        <div>FLAGGED: <span class="val">4 nodes</span></div>
+        <div>PATTERN: <span class="val">CIRCULAR TRANSFER</span></div>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top: 20px; padding: 14px; border-left: 4px solid var(--saffron); background: var(--paper-deep); font-style: italic; max-width: 80ch;">
+    <strong>Like a judge:</strong> "Imagine an X-ray for money. Where humans see 50,000 separate payments, the GNN sees one giant pattern — and lights up the laundering ring in red."
+  </p>
+</section>
+
+<!-- ====================== FEATURE 3: PANCHAYAT SMART CONTRACT + SMS ====================== -->
+<section class="feature reveal" id="feat-3">
+  <div class="section-header">
+    <div class="num">03</div>
+    <h2>Panchayat Smart Contracts <em>+ instant SMS to villagers.</em></h2>
+    <span class="tag green">MUST-BUILD · SOLIDITY + TWILIO</span>
+  </div>
+
+  <div class="sms-grid">
+    <div class="contract-block">
+<span class="com">// SPDX-License-Identifier: MIT</span>
+<span class="com">// contracts/PanchayatFund.sol</span>
+<span class="kw">pragma</span> <span class="kw">solidity</span> ^0.8.20;
+
+<span class="com">/// @title  PanchayatFund — village-level fund custody</span>
+<span class="com">/// @author Verity Team · 2026</span>
+<span class="com">/// @notice Funds released only via 2-of-3 multisig.</span>
+<span class="com">///         Every receive triggers an off-chain SMS event.</span>
+<span class="kw">contract</span> <span class="typ">PanchayatFund</span> {
+
+  <span class="kw">struct</span> <span class="typ">Disbursement</span> {
+    <span class="kw">uint256</span> amount;
+    <span class="kw">string</span>  purpose;       <span class="com">// "MGNREGA wages – April"</span>
+    <span class="kw">uint256</span> blockTime;
+    <span class="kw">address</span> approvedBy;
+  }
+
+  <span class="typ">Disbursement</span>[] <span class="kw">public</span> history;
+  <span class="kw">address</span>[3] <span class="kw">public</span> signers;     <span class="com">// Sarpanch, BDO, Auditor</span>
+
+  <span class="com">/// @notice Emitted when treasury credits this panchayat.</span>
+  <span class="com">/// @dev    SMS service listens to this event off-chain.</span>
+  <span class="kw">event</span> <span class="fn">FundsReceived</span>(<span class="kw">uint256</span> amount, <span class="kw">string</span> purpose, <span class="kw">uint256</span> ts);
+  <span class="kw">event</span> <span class="fn">VendorPaid</span>(<span class="kw">address</span> vendor, <span class="kw">uint256</span> amount);
+
+  <span class="kw">function</span> <span class="fn">receiveFunds</span>(<span class="kw">uint256</span> amt, <span class="kw">string</span> calldata p) <span class="kw">external payable</span> {
+    history.push(<span class="typ">Disbursement</span>(amt, p, block.timestamp, msg.sender));
+    <span class="kw">emit</span> <span class="fn">FundsReceived</span>(amt, p, block.timestamp);   <span class="com">// → Twilio webhook</span>
+  }
+
+  <span class="kw">function</span> <span class="fn">releaseToVendor</span>(<span class="kw">address</span> v, <span class="kw">uint256</span> amt)
+    <span class="kw">external</span> <span class="fn">requires2of3</span>
+  {
+    payable(v).transfer(amt);
+    <span class="kw">emit</span> <span class="fn">VendorPaid</span>(v, amt);
+  }
+
+  <span class="kw">function</span> <span class="fn">getFundHistory</span>() <span class="kw">external view returns</span>(<span class="typ">Disbursement</span>[] <span class="kw">memory</span>) {
+    <span class="kw">return</span> history;   <span class="com">// public audit trail</span>
+  }
+}
+    </div>
+
+    <div>
+      <div class="phone-mock">
+        <div class="notch"></div>
+        <div class="phone-screen">
+          <div class="sms-status"><span>9:41</span><span>📶 4G  🔋 84%</span></div>
+          <div class="sms-header">VERITY-ALERT &nbsp;·&nbsp; +91-90000-VERITY</div>
+          <div class="sms-list">
+            <div class="sms-bubble">
+              <div class="sender">VERITY · Gram Panchayat Khairwa</div>
+              ₹4,80,000 received from State Treasury for <strong>MGNREGA wages — April 2026</strong>. 84 workers will be paid. Reply 'AUDIT' to query.
+              <div class="time">10:14 AM</div>
+            </div>
+            <div class="sms-bubble lang2" style="font-family: var(--deva);">
+              <div class="sender" style="font-family:var(--mono);">VERITY · ग्राम पंचायत खैरवा</div>
+              आपके गाँव को मनरेगा के लिए <strong>₹4,80,000</strong> मिले हैं। 84 मज़दूरों को मज़दूरी मिलेगी। पुष्टि के लिए 'सत्य' लिखें।
+              <div class="time">10:14 AM</div>
+            </div>
+            <div class="sms-bubble lang3">
+              <div class="sender">VERITY · ਖੈਰਵਾ ਪੰਚਾਯਤ</div>
+              ਤੁਹਾਡੇ ਪਿੰਡ ਨੂੰ ₹4,80,000 ਮਿਲੇ ਹਨ। 84 ਮਜ਼ਦੂਰਾਂ ਨੂੰ ਤਨਖਾਹ ਮਿਲੇਗੀ।
+              <div class="time">10:14 AM</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin-top: 20px; padding: 14px; border-left: 4px solid var(--saffron); background: var(--paper-deep); font-style: italic;">
+        <strong>Like a judge:</strong> "The smart contract is the watchdog. The SMS is the village's eyes. Now the sarpanch can't quietly pocket what the whole village just got a text about."
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== FEATURE 4: VERNACULAR VOICE ====================== -->
+<section class="feature reveal" id="feat-4">
+  <div class="section-header">
+    <div class="num">04</div>
+    <h2>Vernacular Voice Audit <em>— democracy, dialled in.</em></h2>
+    <span class="tag">MOCKUP · TWILIO VOICE + GOOGLE STT</span>
+  </div>
+
+  <div class="voice-wrap">
+    <div class="voice-text">
+      <h3>Call <em>1800-VERITY</em>.<br>Speak any Indian language.<br>Get the truth back.</h3>
+      <p>Smartphones are still a privilege in rural India. Verity meets citizens where they are: a free helpline. A farmer in Chattisgarh dials in, asks "हमारे गाँव को इस महीने कितना पैसा आया?" — and a verified voice reads the answer, sourced from the on-chain ledger, in seconds.</p>
+      <p>Built on Twilio Voice + Google Speech-to-Text + Bhashini for translation. Replies are signed with the panchayat's on-chain hash so they can't be forged.</p>
+      <div class="lang-chips">
+        <span class="lang-chip deva">हिन्दी</span>
+        <span class="lang-chip deva">मराठी</span>
+        <span class="lang-chip">தமிழ்</span>
+        <span class="lang-chip">తెలుగు</span>
+        <span class="lang-chip">বাংলা</span>
+        <span class="lang-chip">ગુજરાતી</span>
+        <span class="lang-chip">ಕನ್ನಡ</span>
+        <span class="lang-chip">ਪੰਜਾਬੀ</span>
+        <span class="lang-chip">മലയാളം</span>
+        <span class="lang-chip">ଓଡ଼ିଆ</span>
+        <span class="lang-chip">اردو</span>
+        <span class="lang-chip">EN</span>
+      </div>
+    </div>
+
+    <div class="voice-demo">
+      <div class="caller">
+        <div class="pulse">📞</div>
+        <div>
+          <div style="font-weight:700;">Incoming call · 1800-VERITY</div>
+          <div style="font-size: 11px; color: var(--ink-soft);">Caller: +91-94xxx-xxx12 · Khairwa, Bihar</div>
+        </div>
+      </div>
+
+      <div class="voice-waveform">
+        <span style="animation-delay:0s"></span><span style="animation-delay:.1s"></span><span style="animation-delay:.2s"></span><span style="animation-delay:.3s"></span><span style="animation-delay:.4s"></span><span style="animation-delay:.5s"></span><span style="animation-delay:.6s"></span><span style="animation-delay:.7s"></span><span style="animation-delay:.8s"></span><span style="animation-delay:.9s"></span><span style="animation-delay:1s"></span><span style="animation-delay:1.1s"></span><span style="animation-delay:1.2s"></span><span style="animation-delay:1.3s"></span><span style="animation-delay:1.4s"></span><span style="animation-delay:1.5s"></span><span style="animation-delay:1.6s"></span><span style="animation-delay:1.7s"></span>
+      </div>
+
+      <div class="voice-transcript">
+        <div class="turn">
+          <div class="who">VERITY (auto)</div>
+          <div class="said">"नमस्ते। अपनी पंचायत का नाम बोलिए।"</div>
+        </div>
+        <div class="turn">
+          <div class="who">CALLER (Hindi)</div>
+          <div class="said deva">"खैरवा पंचायत, जिला छपरा।"</div>
+        </div>
+        <div class="turn">
+          <div class="who">VERITY (verified · on-chain)</div>
+          <div class="said deva">"खैरवा पंचायत को इस महीने ₹4 लाख 80 हज़ार मिले हैं — मनरेगा मज़दूरी के लिए। 84 लोगों को भुगतान बाकी है। पुष्टि हैश: 0xa3f2…"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== FEATURE 5: ZERO-KNOWLEDGE PROOF ====================== -->
+<section class="feature reveal" id="feat-5">
+  <div class="section-header">
+    <div class="num">05</div>
+    <h2>Zero-Knowledge Proofs <em>— prove eligibility, hide identity.</em></h2>
+    <span class="tag">ARCHITECTURE · CIRCOM + SNARKJS</span>
+  </div>
+
+  <p style="max-width: 80ch; font-size: 17px; line-height: 1.6; margin-bottom: 30px;">
+    The system needs to know <em>"is this beneficiary eligible for PM-KISAN?"</em> — not <em>"who exactly are they?"</em> Verity uses <strong style="background:rgba(45,90,61,.15);padding:0 3px;">zk-SNARKs</strong> so a citizen can prove they meet eligibility criteria <strong>without revealing their Aadhaar, bank account, or land records</strong>. The chain stores only the proof hash; the personal data never leaves the citizen's device.
+  </p>
+
+  <div class="zkp-grid">
+    <div class="zkp-card">
+      <h4>① Citizen's device <em style="font-style:italic;font-weight:300;font-size:14px;">(private)</em></h4>
+      <div class="field"><span>Aadhaar</span><span class="redacted">XXXX-XXXX-7891</span></div>
+      <div class="field"><span>Land holding</span><span class="redacted">1.4 hectares</span></div>
+      <div class="field"><span>Bank A/c</span><span class="redacted">SBI · 0042…</span></div>
+      <div class="field"><span>State</span><span class="redacted">Bihar</span></div>
+      <div class="field"><span>Income</span><span class="redacted">₹78,000 / yr</span></div>
+      <div style="font-family: var(--mono); font-size: 11px; margin-top: 14px; padding: 8px; background: var(--paper); border: 1px dashed var(--rule);">
+        circuit.compile() ⟶ proof.json (4.2 KB)
+      </div>
+    </div>
+
+    <div class="zkp-card hide" style="position: relative;">
+      <h4 style="color: var(--saffron);">② On-chain verifier <em style="font-style:italic;font-weight:300;font-size:14px;">(public)</em></h4>
+      <div class="field"><span style="opacity:.7;">Aadhaar</span><span class="redacted">█████████████</span></div>
+      <div class="field"><span style="opacity:.7;">Land holding</span><span class="redacted">█████████</span></div>
+      <div class="field"><span style="opacity:.7;">Bank A/c</span><span class="redacted">██████████</span></div>
+      <div class="field"><span style="opacity:.7;">State</span><span class="redacted">█████</span></div>
+      <div class="field"><span style="opacity:.7;">Income</span><span class="redacted">██████████</span></div>
+
+      <div class="zkp-proof">
+        proof_hash: 0xb91f7d2…<br>
+        eligible_for: PM-KISAN, JJM<br>
+        verified: TRUE · gas: 287k
+      </div>
+
+      <div class="zkp-arrow">→</div>
+    </div>
+  </div>
+
+  <p style="margin-top: 24px; padding: 14px; border-left: 4px solid var(--saffron); background: var(--paper-deep); font-style: italic; max-width: 80ch;">
+    <strong>Like a judge:</strong> "It's like proving you're over 18 at a bar without showing your address. The blockchain knows you qualify. It just doesn't know — and can never know — who you are."
+  </p>
+</section>
+
+<!-- ====================== FEATURE 6: OPEN DATA API ====================== -->
+<section class="feature reveal" id="feat-6">
+  <div class="section-header">
+    <div class="num">06</div>
+    <h2>Public Open Data API <em>— OCDS for the world.</em></h2>
+    <span class="tag">ARCHITECTURE · OCDS v1.1 + REST + GRAPHQL</span>
+  </div>
+
+  <p style="max-width: 80ch; font-size: 17px; line-height: 1.6; margin-bottom: 30px;">
+    Every contract, every tender, every disbursement — exposed as <strong>Open Contracting Data Standard (OCDS)</strong> JSON. Free, open, no API key for read access. Journalists, NGOs, researchers, students — anyone can query the entire spending graph of India and build their own watchdog tools.
+  </p>
+
+  <div class="api-wrap">
+    <div class="api-curl">
+<span class="prompt">$</span> curl https://api.verity.gov.in/v1/contracts \
+   ?scheme=MGNREGA&state=BIHAR&year=2026
+
+<span style="color:#888;">// returns OCDS-formatted JSON</span>
+{
+  <span class="key">"ocid"</span>:    <span class="str">"ocds-verity-IN-BR-KHA-2026-0014"</span>,
+  <span class="key">"date"</span>:    <span class="str">"2026-04-28T10:14:00+05:30"</span>,
+  <span class="key">"tag"</span>:     [<span class="str">"award"</span>],
+  <span class="key">"buyer"</span>: {
+    <span class="key">"name"</span>: <span class="str">"Gram Panchayat Khairwa, Chhapra"</span>,
+    <span class="key">"id"</span>:   <span class="str">"GP-IN-BR-CHA-0421"</span>
+  },
+  <span class="key">"award"</span>: {
+    <span class="key">"value"</span>: { <span class="key">"amount"</span>: <span class="num">480000</span>, <span class="key">"currency"</span>: <span class="str">"INR"</span> },
+    <span class="key">"suppliers"</span>: [{ <span class="key">"name"</span>: <span class="str">"84 MGNREGA workers"</span> }]
+  },
+  <span class="key">"verity"</span>: {
+    <span class="key">"chainTx"</span>:    <span class="str">"0xa3f2…d91"</span>,
+    <span class="key">"riskScore"</span>:  <span class="num">12</span>,
+    <span class="key">"smsAlertId"</span>: <span class="str">"sms_q8r3kp"</span>,
+    <span class="key">"zkpVerified"</span>: <span class="num">true</span>
+  }
+}
+    </div>
+
+    <div class="api-consumers">
+      <div class="consumer">
+        <div class="ic">📰</div>
+        <h5>Journalists</h5>
+        Build investigative dashboards. The Indian Express's "Mission Mahatma" series ran on a similar feed — imagine 1,000 of those.
+      </div>
+      <div class="consumer">
+        <div class="ic">🏛</div>
+        <h5>NGOs &amp; Watchdogs</h5>
+        MKSS, ADR, IndiaSpend can run automated audits across every panchayat without filing 50,000 RTIs.
+      </div>
+      <div class="consumer">
+        <div class="ic">🎓</div>
+        <h5>Researchers</h5>
+        Economists at JNU, IIM, World Bank can study real-time disbursement patterns at unprecedented granularity.
+      </div>
+      <div class="consumer">
+        <div class="ic">👩‍💻</div>
+        <h5>Civic Hackers</h5>
+        Build your own "Where's my MGNREGA?" app for free. Open API. Open data. Open democracy.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== ARCHITECTURE DIAGRAM ====================== -->
+<section class="feature reveal" id="architecture">
+  <div class="section-header">
+    <div class="num">⌬</div>
+    <h2>System Architecture <em>— how it all hangs together.</em></h2>
+    <span class="tag">FULL STACK</span>
+  </div>
+
+  <div class="arch-svg-wrap">
+    <svg viewBox="0 0 1200 620" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, monospace">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#14110d"/>
+        </marker>
+        <marker id="arrS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#d35400"/>
+        </marker>
+      </defs>
+
+      <!-- Layers -->
+      <text x="20" y="34" font-size="13" font-weight="700" letter-spacing="3">CITIZEN LAYER</text>
+      <line x1="20" y1="44" x2="1180" y2="44" stroke="#14110d" stroke-width="1"/>
+
+      <!-- citizens -->
+      <g>
+        <rect x="40"  y="60" width="180" height="70" fill="#f4ede0" stroke="#14110d" stroke-width="2"/>
+        <text x="130" y="92" text-anchor="middle" font-size="14" font-weight="700">📱 SMS</text>
+        <text x="130" y="110" text-anchor="middle" font-size="10">Multi-lingual alerts</text>
+
+        <rect x="240"  y="60" width="180" height="70" fill="#f4ede0" stroke="#14110d" stroke-width="2"/>
+        <text x="330" y="92" text-anchor="middle" font-size="14" font-weight="700">📞 Voice Audit</text>
+        <text x="330" y="110" text-anchor="middle" font-size="10">1800-VERITY · 12 langs</text>
+
+        <rect x="440"  y="60" width="180" height="70" fill="#f4ede0" stroke="#14110d" stroke-width="2"/>
+        <text x="530" y="92" text-anchor="middle" font-size="14" font-weight="700">🌐 Citizen Web</text>
+        <text x="530" y="110" text-anchor="middle" font-size="10">Search · Subscribe</text>
+
+        <rect x="640"  y="60" width="180" height="70" fill="#f4ede0" stroke="#14110d" stroke-width="2"/>
+        <text x="730" y="92" text-anchor="middle" font-size="14" font-weight="700">📊 Auditor UI</text>
+        <text x="730" y="110" text-anchor="middle" font-size="10">GNN graph viewer</text>
+
+        <rect x="840"  y="60" width="180" height="70" fill="#f4ede0" stroke="#14110d" stroke-width="2"/>
+        <text x="930" y="92" text-anchor="middle" font-size="14" font-weight="700">🏛 Treasury UI</text>
+        <text x="930" y="110" text-anchor="middle" font-size="10">Disburse · Approve</text>
+      </g>
+
+      <!-- API Gateway -->
+      <text x="20" y="178" font-size="13" font-weight="700" letter-spacing="3">API &amp; SERVICES</text>
+      <line x1="20" y1="188" x2="1180" y2="188" stroke="#14110d" stroke-width="1"/>
+
+      <rect x="40" y="210" width="1140" height="80" fill="#14110d"/>
+      <text x="610" y="240" fill="#f4ede0" font-size="14" font-weight="700" text-anchor="middle">NEXT.JS / FASTAPI · GATEWAY</text>
+      <text x="610" y="262" fill="#d35400" font-size="11" text-anchor="middle">/score · /detect · /sms · /voice · /public/contracts (OCDS) · /zkp/verify</text>
+      <text x="610" y="280" fill="#8a7654" font-size="10" text-anchor="middle">NextAuth · rate-limit · audit log</text>
+
+      <!-- ML / Services row -->
+      <text x="20" y="324" font-size="13" font-weight="700" letter-spacing="3">AI &amp; INTELLIGENCE</text>
+      <line x1="20" y1="334" x2="1180" y2="334" stroke="#14110d" stroke-width="1"/>
+
+      <rect x="40"  y="350" width="220" height="86" fill="#e8dcc4" stroke="#14110d" stroke-width="2"/>
+      <text x="150" y="378" text-anchor="middle" font-size="13" font-weight="700">① Predictive Risk</text>
+      <text x="150" y="396" text-anchor="middle" font-size="10">RandomForest + XGBoost</text>
+      <text x="150" y="412" text-anchor="middle" font-size="10">scikit-learn · 98 features</text>
+      <text x="150" y="428" text-anchor="middle" font-size="9" fill="#8a7654">→ score 0–100, pre-disbursement</text>
+
+      <rect x="280"  y="350" width="220" height="86" fill="#e8dcc4" stroke="#14110d" stroke-width="2"/>
+      <text x="390" y="378" text-anchor="middle" font-size="13" font-weight="700">② GNN Anomaly</text>
+      <text x="390" y="396" text-anchor="middle" font-size="10">PyTorch Geometric · 2-layer GCN</text>
+      <text x="390" y="412" text-anchor="middle" font-size="10">node embeddings · pattern miner</text>
+      <text x="390" y="428" text-anchor="middle" font-size="9" fill="#8a7654">→ ring detection, smurfing, shells</text>
+
+      <rect x="520"  y="350" width="220" height="86" fill="#e8dcc4" stroke="#14110d" stroke-width="2"/>
+      <text x="630" y="378" text-anchor="middle" font-size="13" font-weight="700">④ Voice STT/TTS</text>
+      <text x="630" y="396" text-anchor="middle" font-size="10">Twilio Voice · Google STT</text>
+      <text x="630" y="412" text-anchor="middle" font-size="10">Bhashini IndicTrans</text>
+      <text x="630" y="428" text-anchor="middle" font-size="9" fill="#8a7654">→ 12 vernacular IVR flows</text>
+
+      <rect x="760"  y="350" width="220" height="86" fill="#e8dcc4" stroke="#14110d" stroke-width="2"/>
+      <text x="870" y="378" text-anchor="middle" font-size="13" font-weight="700">⑤ ZKP Verifier</text>
+      <text x="870" y="396" text-anchor="middle" font-size="10">Circom + snarkjs</text>
+      <text x="870" y="412" text-anchor="middle" font-size="10">Groth16 · on-chain verifier</text>
+      <text x="870" y="428" text-anchor="middle" font-size="9" fill="#8a7654">→ eligibility w/o identity</text>
+
+      <rect x="1000" y="350" width="160" height="86" fill="#e8dcc4" stroke="#14110d" stroke-width="2"/>
+      <text x="1080" y="378" text-anchor="middle" font-size="13" font-weight="700">⑥ Open API</text>
+      <text x="1080" y="396" text-anchor="middle" font-size="10">OCDS v1.1</text>
+      <text x="1080" y="412" text-anchor="middle" font-size="10">REST + GraphQL</text>
+      <text x="1080" y="428" text-anchor="middle" font-size="9" fill="#8a7654">→ public &amp; free</text>
+
+      <!-- Chain layer -->
+      <text x="20" y="476" font-size="13" font-weight="700" letter-spacing="3">LEDGER &amp; STORAGE</text>
+      <line x1="20" y1="486" x2="1180" y2="486" stroke="#14110d" stroke-width="1"/>
+
+      <rect x="40"  y="510" width="540" height="86" fill="#14110d"/>
+      <text x="310" y="540" fill="#d35400" font-size="14" font-weight="700" text-anchor="middle">⛓ POLYGON MUMBAI · SMART CONTRACTS (③)</text>
+      <text x="310" y="560" fill="#f4ede0" font-size="11" text-anchor="middle">PanchayatFund.sol · TreasuryRouter.sol · Verifier.sol</text>
+      <text x="310" y="578" fill="#8a7654" font-size="10" text-anchor="middle">Hardhat · ethers.js · 2-of-3 multisig · event-driven SMS triggers</text>
+
+      <rect x="600"  y="510" width="280" height="86" fill="#f4ede0" stroke="#14110d" stroke-width="2"/>
+      <text x="740" y="540" text-anchor="middle" font-size="13" font-weight="700">PostgreSQL + Prisma</text>
+      <text x="740" y="558" text-anchor="middle" font-size="10">Off-chain mirror · ML feature store</text>
+      <text x="740" y="576" text-anchor="middle" font-size="9" fill="#8a7654">indexed by ocid + chain hash</text>
+
+      <rect x="900"  y="510" width="260" height="86" fill="#f4ede0" stroke="#14110d" stroke-width="2"/>
+      <text x="1030" y="540" text-anchor="middle" font-size="13" font-weight="700">IPFS · evidence blobs</text>
+      <text x="1030" y="558" text-anchor="middle" font-size="10">tender PDFs · invoices · photos</text>
+      <text x="1030" y="576" text-anchor="middle" font-size="9" fill="#8a7654">CID anchored on-chain</text>
+
+      <!-- arrows: citizen → gateway -->
+      <line x1="130" y1="130" x2="130" y2="208" stroke="#14110d" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="330" y1="130" x2="330" y2="208" stroke="#14110d" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="530" y1="130" x2="530" y2="208" stroke="#14110d" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="730" y1="130" x2="730" y2="208" stroke="#14110d" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="930" y1="130" x2="930" y2="208" stroke="#14110d" stroke-width="1.5" marker-end="url(#arr)"/>
+
+      <!-- gateway → ML -->
+      <line x1="150" y1="290" x2="150" y2="348" stroke="#d35400" stroke-width="1.5" marker-end="url(#arrS)"/>
+      <line x1="390" y1="290" x2="390" y2="348" stroke="#d35400" stroke-width="1.5" marker-end="url(#arrS)"/>
+      <line x1="630" y1="290" x2="630" y2="348" stroke="#d35400" stroke-width="1.5" marker-end="url(#arrS)"/>
+      <line x1="870" y1="290" x2="870" y2="348" stroke="#d35400" stroke-width="1.5" marker-end="url(#arrS)"/>
+      <line x1="1080" y1="290" x2="1080" y2="348" stroke="#d35400" stroke-width="1.5" marker-end="url(#arrS)"/>
+
+      <!-- ML → ledger -->
+      <line x1="150" y1="436" x2="150" y2="508" stroke="#14110d" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="390" y1="436" x2="390" y2="508" stroke="#14110d" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="870" y1="436" x2="870" y2="508" stroke="#14110d" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="1080" y1="436" x2="1030" y2="508" stroke="#14110d" stroke-width="1.5" marker-end="url(#arr)"/>
+    </svg>
+  </div>
+</section>
+
+<!-- ====================== DEMO SCENARIO ====================== -->
+<div class="scenario" id="scenario">
+  <div class="scenario-inner">
+    <h2>The 90-second demo:<br><em>How Verity catches a corrupt sarpanch.</em></h2>
+    <p style="font-family: var(--serif); font-size: 18px; max-width: 70ch; opacity: .85; margin-bottom: 30px;">
+      ₹4,80,000 leaves the Bihar State Treasury, headed for MGNREGA wages in Khairwa Panchayat. The local sarpanch has plans for the money. So does Verity.
+    </p>
+
+    <div class="timeline">
+      <div class="tl-step"><div class="t">T+0s</div><div class="what">Treasury triggers transfer</div>State Treasury initiates ₹4.8L → Khairwa wallet on Polygon Mumbai.</div>
+      <div class="tl-step"><div class="t">T+2s</div><div class="what">① Risk score: 12/100</div>Predictive model approves. Vendor history clean. Disburse.</div>
+      <div class="tl-step"><div class="t">T+4s</div><div class="what">③ SMS fires to 387 villagers</div>Hindi + English. Reach: 96% literacy-adjusted.</div>
+      <div class="tl-step"><div class="t">T+18m</div><div class="what">Sarpanch tries to split funds</div>Releases ₹3.2L to "M/s Sharma Constructions" — registered 9 days ago.</div>
+      <div class="tl-step"><div class="t">T+18m</div><div class="what">② GNN flags ring</div>Same vendor links to 4 other panchayats. Score: 91/100. <strong style="color:var(--saffron);">FROZEN.</strong></div>
+      <div class="tl-step"><div class="t">T+22m</div><div class="what">Auditor + journalists notified</div>Open API webhook fires. ⑥ The Indian Express has a story by morning.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====================== TECH STACK ====================== -->
+<section class="feature reveal">
+  <div class="section-header">
+    <div class="num">⚙</div>
+    <h2>Technology Stack <em>— what's under the hood.</em></h2>
+    <span class="tag">END-TO-END</span>
+  </div>
+
+  <table class="tech-table">
+    <thead>
+      <tr><th>Layer</th><th>Tools</th><th>Why this choice</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Frontend</td><td>Next.js 14 (App Router) · TailwindCSS · shadcn/ui · Recharts · react-force-graph</td><td>Modern SSR, fast iteration, beautiful default components for hackathon polish.</td></tr>
+      <tr><td>Backend</td><td>FastAPI (Python) · Express.js fallback</td><td>FastAPI ships ML inference fastest; native Pydantic schemas for OCDS validation.</td></tr>
+      <tr><td>Database</td><td>PostgreSQL 16 · Prisma ORM · Redis (cache)</td><td>Off-chain mirror of the ledger + ML feature store. SQLite dev fallback.</td></tr>
+      <tr><td>Blockchain</td><td>Solidity 0.8 · Hardhat · ethers.js · Polygon Mumbai testnet</td><td>Free gas, EVM-compatible, fast block times, Indian regulator-friendly chain.</td></tr>
+      <tr><td>AI / ML</td><td>scikit-learn · XGBoost · PyTorch · PyTorch Geometric · NetworkX</td><td>Predictive ensemble + GCN for graph anomalies. CPU-friendly for demo.</td></tr>
+      <tr><td>Communications</td><td>Twilio (SMS + Voice) · Fast2SMS (India fallback) · Google Cloud STT</td><td>Twilio for global; Fast2SMS gives free Indian DLT-compliant SMS at hackathon.</td></tr>
+      <tr><td>Vernacular AI</td><td>Bhashini · IndicTrans2 · AI4Bharat models</td><td>State-backed Indic NLP — better than Google for low-resource languages.</td></tr>
+      <tr><td>Zero-Knowledge</td><td>Circom 2 · snarkjs · Groth16</td><td>Mature toolchain, on-chain Solidity verifier auto-generated.</td></tr>
+      <tr><td>Auth</td><td>NextAuth.js · JWT · Role-based (Treasury / Auditor / Citizen / Admin)</td><td>4 distinct dashboards, single token, easy to demo each role.</td></tr>
+      <tr><td>DevOps</td><td>GitHub Actions · Vercel (FE) · Railway (BE) · Docker</td><td>Push-to-deploy. CI/CD runs lint, contract tests, ML model tests.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ====================== BUILD STATUS ====================== -->
+<section class="feature reveal">
+  <div class="section-header">
+    <div class="num">📋</div>
+    <h2>Build Status <em>— hackathon realism, transparent.</em></h2>
+    <span class="tag">48-HR PLAN</span>
+  </div>
+
+  <div class="build-grid">
+    <div class="build-col green">
+      <h3>● MUST-BUILD · WORKING CODE</h3>
+      <ul>
+        <li>PanchayatFund.sol smart contract + Hardhat deploy</li>
+        <li>Treasury, Auditor &amp; Citizen dashboards (Next.js)</li>
+        <li>GNN/anomaly detection (rule-based MVP acceptable)</li>
+        <li>SMS alerts via Twilio / Fast2SMS</li>
+        <li>Seed script for demo scenario</li>
+      </ul>
+    </div>
+
+    <div class="build-col amber">
+      <h3>◐ SHOWCASE · DEMOS &amp; MOCKS</h3>
+      <ul>
+        <li>Predictive risk model — Jupyter + sample output</li>
+        <li>Vernacular voice — pre-recorded Hindi clip</li>
+        <li>2-of-3 multisig flow — visual walkthrough</li>
+        <li>Auditor GNN graph (react-force-graph)</li>
+      </ul>
+    </div>
+
+    <div class="build-col red">
+      <h3>○ ARCHITECTURE-ONLY</h3>
+      <ul>
+        <li>ZKP circuits (Circom code, no live verifier)</li>
+        <li>Bhashini integration (architecture diagram)</li>
+        <li>Open OCDS API at scale (sample endpoint)</li>
+        <li>Roadmap to nationwide deployment</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== FOOTER ====================== -->
+<footer>
+  <div class="ft-grid">
+    <div>
+      <div class="ft-mast">VERITY<em>.</em></div>
+      <p>A public-fund transparency platform.<br>Built for India. Designed for the world.</p>
+      <p style="margin-top: 14px; font-family: var(--mono); font-size: 11px; letter-spacing: .15em; opacity:.6;">हर रुपया · हर नागरिक · हर बार</p>
+    </div>
+    <div>
+      <h4>FEATURES</h4>
+      <ul>
+        <li>① Predictive Risk</li>
+        <li>② GNN Anomaly</li>
+        <li>③ Panchayat SMS</li>
+        <li>④ Voice Audit</li>
+        <li>⑤ Zero-Knowledge</li>
+        <li>⑥ Open OCDS API</li>
+      </ul>
+    </div>
+    <div>
+      <h4>STACK</h4>
+      <ul>
+        <li>Next.js 14</li>
+        <li>FastAPI / Express</li>
+        <li>Polygon Mumbai</li>
+        <li>PyTorch Geometric</li>
+        <li>Twilio</li>
+      </ul>
+    </div>
+    <div>
+      <h4>OPEN</h4>
+      <ul>
+        <li>OCDS v1.1</li>
+        <li>MIT License</li>
+        <li>github.com/verity</li>
+        <li>api.verity.gov.in</li>
+        <li>1800-VERITY</li>
+      </ul>
+    </div>
+  </div>
+  <div class="colophon">
+    <span>VERITY · v0.9 · BUILT WITH CLAUDE + ANTIGRAVITY · MIT LICENSE</span>
+    <span>© 2026 · TRUST, WRITTEN IN CODE</span>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   Predictive Risk Scorer — live demo
+   ============================================================ */
+const $ = id => document.getElementById(id);
+
+function recomputeRisk(){
+  const age = +$('vendorAge').value;          // 1..3650
+  const amt = +$('amount').value;             // lakh
+  const tod = +$('tod').value;                // 0,1,2
+  const vio = +$('violations').value;         // 0..10
+  const splits = +$('splits').value;          // 1..20
+
+  // hand-tuned ensemble that mimics RF + XGB output
+  let s = 0;
+  // newer vendor → riskier
+  s += Math.max(0, (90 - age)) * 0.35;
+  // larger amounts → riskier (above 100L jumps fast)
+  s += Math.min(amt, 200) * 0.12;
+  // odd hours → big penalty
+  s += [0, 18, 30][tod];
+  // past violations → linear
+  s += vio * 6;
+  // suspicious split count
+  if (splits >= 5) s += (splits - 4) * 4.5;
+  // cap & noise
+  s = Math.min(99, Math.round(s));
+
+  $('scoreVal').textContent = s;
+  const bar = $('scoreBar');
+  bar.style.width = s + '%';
+  bar.style.background = s >= 70 ? 'var(--evidence)' : s >= 40 ? 'var(--saffron)' : 'var(--audit)';
+
+  // dynamic flags
+  const flags = [];
+  if (age < 90)   flags.push(`Vendor registered <strong>${age} day${age===1?'':'s'}</strong> ago — newly-formed`);
+  if (splits >= 5) flags.push(`Contract artificially split into <strong>${splits} sub-tenders</strong> (smurfing pattern)`);
+  if (tod === 1)  flags.push(`Approval requested at <strong>22:14 IST</strong> — outside office hours`);
+  if (tod === 2)  flags.push(`Approval requested at <strong>02:38 IST</strong> — anomalous time-of-day`);
+  if (amt > 100)  flags.push(`Amount ₹${amt}L is <strong>${(amt/30).toFixed(1)}σ</strong> above scheme median`);
+  if (vio >= 3)   flags.push(`Vendor has <strong>${vio} prior</strong> contract violations`);
+  if (flags.length === 0) flags.push('No anomaly signals detected — proceed.');
+
+  $('scoreFlags').innerHTML = flags.map(f => `<li>${f}</li>`).join('');
+
+  const v = $('verdict');
+  if (s >= 70){
+    v.textContent = '⚠ HIGH RISK · MANUAL REVIEW REQUIRED';
+    v.style.color = '#ff7b6b';
+  } else if (s >= 40){
+    v.textContent = '⚡ MEDIUM RISK · ESCALATE TO AUDITOR';
+    v.style.color = '#ffb84d';
+  } else {
+    v.textContent = '✓ LOW RISK · APPROVED FOR DISBURSEMENT';
+    v.style.color = '#9be6a3';
+  }
+}
+['vendorAge','amount','tod','violations','splits'].forEach(id =>
+  $(id).addEventListener('input', recomputeRisk)
+);
+recomputeRisk();
+
+/* ============================================================
+   GNN graph — animated force-style layout
+   ============================================================ */
+(function(){
+  const svg = $('gnnSvg');
+  const W = 1200, H = 600;
+  // node types: t=treasury, d=dept, v=vendor, a=anomaly, s=shell
+  const nodes = [
+    {id:'TREASURY',  x: 90,  y: 300, r: 28, t:'t', label:'STATE TREASURY'},
+    {id:'D-RURAL',   x: 280, y: 160, r: 20, t:'d', label:'Dept · Rural Dev'},
+    {id:'D-AGRI',    x: 280, y: 440, r: 20, t:'d', label:'Dept · Agriculture'},
+    {id:'GP-1',      x: 460, y: 100, r: 16, t:'d', label:'GP Khairwa'},
+    {id:'GP-2',      x: 460, y: 220, r: 16, t:'d', label:'GP Bisrampur'},
+    {id:'GP-3',      x: 460, y: 380, r: 16, t:'d', label:'GP Naugachia'},
+    {id:'GP-4',      x: 460, y: 500, r: 16, t:'d', label:'GP Madhepura'},
+    {id:'V-1',       x: 660, y: 120, r: 14, t:'v', label:'Vendor · Sharma'},
+    {id:'V-2',       x: 660, y: 240, r: 14, t:'a', label:'Vendor · Patel⚠'},
+    {id:'V-3',       x: 660, y: 360, r: 14, t:'a', label:'Vendor · Kumar⚠'},
+    {id:'V-4',       x: 660, y: 480, r: 14, t:'v', label:'Vendor · Reddy'},
+    // shells in the middle ring
+    {id:'SHELL-1',   x: 830, y: 180, r: 12, t:'s', label:'★ Shell A'},
+    {id:'SHELL-2',   x: 920, y: 280, r: 12, t:'s', label:'★ Shell B'},
+    {id:'SHELL-3',   x: 830, y: 420, r: 12, t:'s', label:'★ Shell C'},
+    {id:'CASH-OUT',  x:1080, y: 300, r: 18, t:'a', label:'Cash-out wallet⚠'},
+    // legitimate downstream
+    {id:'WORKER-1',  x: 820, y: 80,  r: 10, t:'d', label:'84 workers'},
+    {id:'WORKER-2',  x: 820, y: 540, r: 10, t:'d', label:'62 workers'},
+  ];
+
+  const edges = [
+    ['TREASURY','D-RURAL'], ['TREASURY','D-AGRI'],
+    ['D-RURAL','GP-1'], ['D-RURAL','GP-2'],
+    ['D-AGRI','GP-3'],  ['D-AGRI','GP-4'],
+    ['GP-1','V-1'], ['GP-1','WORKER-1'],
+    ['GP-2','V-2'], ['GP-3','V-3'], ['GP-4','V-4'], ['GP-4','WORKER-2'],
+    // the laundering ring
+    ['V-2','SHELL-1','bad'], ['V-3','SHELL-3','bad'],
+    ['SHELL-1','SHELL-2','bad'], ['SHELL-3','SHELL-2','bad'],
+    ['SHELL-2','CASH-OUT','bad'],
+    // circular kickback — the smoking gun
+    ['CASH-OUT','V-2','bad'],
+  ];
+
+  const colorOf = t => ({
+    t: 'var(--audit)', d: 'var(--gold)', v: 'var(--gold)',
+    a: 'var(--evidence)', s: 'var(--ink)'
+  })[t];
+
+  const edgesG = $('gnnEdges'), nodesG = $('gnnNodes');
+  edgesG.innerHTML = ''; nodesG.innerHTML = '';
+
+  edges.forEach(([a,b,bad])=>{
+    const A = nodes.find(n=>n.id===a), B = nodes.find(n=>n.id===b);
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    // gentle curve
+    const mx = (A.x+B.x)/2, my = (A.y+B.y)/2;
+    const dx = B.x-A.x, dy = B.y-A.y;
+    const ox = -dy*0.08, oy = dx*0.08;
+    const d = `M ${A.x} ${A.y} Q ${mx+ox} ${my+oy} ${B.x} ${B.y}`;
+    path.setAttribute('d', d);
+    path.setAttribute('fill','none');
+    path.setAttribute('stroke', bad ? '#c0392b' : '#8a7654');
+    path.setAttribute('stroke-width', bad ? 2 : 1);
+    path.setAttribute('stroke-dasharray', bad ? '6 4' : '0');
+    if (bad){
+      const anim = document.createElementNS('http://www.w3.org/2000/svg','animate');
+      anim.setAttribute('attributeName','stroke-dashoffset');
+      anim.setAttribute('from','0'); anim.setAttribute('to','-20');
+      anim.setAttribute('dur','1s'); anim.setAttribute('repeatCount','indefinite');
+      path.appendChild(anim);
+    }
+    edgesG.appendChild(path);
+  });
+
+  nodes.forEach((n, i)=>{
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('transform',`translate(${n.x} ${n.y})`);
+    g.style.cursor = 'pointer';
+
+    // halo for anomalies
+    if (n.t === 'a' || n.t === 's'){
+      const halo = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      halo.setAttribute('r', n.r + 8);
+      halo.setAttribute('fill','none');
+      halo.setAttribute('stroke', '#c0392b');
+      halo.setAttribute('stroke-width','1.5');
+      halo.setAttribute('opacity','.4');
+      const a = document.createElementNS('http://www.w3.org/2000/svg','animate');
+      a.setAttribute('attributeName','r'); a.setAttribute('from', n.r+4); a.setAttribute('to', n.r+14);
+      a.setAttribute('dur','1.6s'); a.setAttribute('repeatCount','indefinite');
+      const a2 = document.createElementNS('http://www.w3.org/2000/svg','animate');
+      a2.setAttribute('attributeName','opacity'); a2.setAttribute('from','.55'); a2.setAttribute('to','0');
+      a2.setAttribute('dur','1.6s'); a2.setAttribute('repeatCount','indefinite');
+      halo.appendChild(a); halo.appendChild(a2);
+      g.appendChild(halo);
+    }
+
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('r', n.r);
+    c.setAttribute('fill', colorOf(n.t));
+    c.setAttribute('stroke', '#14110d');
+    c.setAttribute('stroke-width','2');
+    g.appendChild(c);
+
+    const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('y', n.r + 14);
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('font-family','JetBrains Mono, monospace');
+    t.setAttribute('font-size','10');
+    t.setAttribute('fill','#14110d');
+    t.textContent = n.label;
+    g.appendChild(t);
+
+    // gentle floating animation
+    g.style.animation = `float${i%4} ${4 + (i%3)}s ease-in-out infinite`;
+
+    nodesG.appendChild(g);
+  });
+
+  // inject keyframes
+  const styleEl = document.createElement('style');
+  styleEl.textContent = `
+    @keyframes float0{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(0,-3px);} }
+    @keyframes float1{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(2px,-2px);} }
+    @keyframes float2{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(-2px,2px);} }
+    @keyframes float3{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(0,3px);} }
+  `;
+  document.head.appendChild(styleEl);
+
+  $('nodeCount').textContent = nodes.length;
+  $('edgeCount').textContent = edges.length;
+})();
+
+/* ============================================================
+   Reveal-on-scroll
+   ============================================================ */
+const io = new IntersectionObserver(entries =>
+  entries.forEach(e => e.isIntersecting && e.target.classList.add('in')),
+  { threshold: .12 }
+);
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+
+</body>
+</html>
